@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Live Rooms Demo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday product, a shipped live-streaming site
+   IDEA a TV studio: program monitor for viewers, a control desk for the host
+   PICTURE the live player itself, full width on top; host desk opens as a panel
+   COLOUR deep slate ground, white ink, signal red for LIVE only
+   TYPE Outfit + Inter
+   LAYOUT player + info, room grid; phone stacks */
+:root{--bg:#0e1418;--panel:#172027;--line:#25313a;--ink:#f3f6f8;--mute:#93a3ae;--live:#ff3b4e}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+header{display:flex;align-items:center;gap:16px;padding:10px max(4vw,16px);border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:5}
+.logo{font:700 20px Outfit,sans-serif;display:flex;align-items:center;gap:8px;white-space:nowrap}
+.logo i{width:10px;height:10px;border-radius:50%;background:var(--live);box-shadow:0 0 0 4px #ff3b4e33}
+nav{display:flex;gap:4px;margin-left:auto;flex-wrap:wrap}
+nav span{padding:8px 12px;border-radius:8px;color:var(--mute);font-size:14px}
+nav span.on{background:var(--panel);color:var(--ink)}
+.golive{min-height:44px;padding:0 18px;border-radius:999px;border:0;background:var(--live);color:#fff;font:700 15px Outfit,sans-serif;cursor:pointer;white-space:nowrap;display:flex;align-items:center;gap:8px}
+.golive b{width:8px;height:8px;border-radius:50%;background:#fff}
+.golive.on b{animation:p 1.2s infinite}
+@media(max-width:860px){.golive{margin-left:auto}}
+main{max-width:1240px;margin:0 auto;padding:16px max(4vw,16px) 48px}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px}
+.screen{position:relative;aspect-ratio:16/9;background:#000;border-radius:14px;overflow:hidden;border:1px solid var(--line)}
+video{width:100%;height:100%;display:block;background:#000}
+.badge{position:absolute;top:12px;left:12px;display:flex;gap:6px;align-items:center;padding:4px 10px;border-radius:6px;font:700 13px Outfit,sans-serif;background:var(--live);color:#fff}
+.badge.off{background:#3a4650}
+.badge b{width:7px;height:7px;border-radius:50%;background:#fff;animation:p 1.2s infinite}
+.badge.off b{animation:none;opacity:.5}
+@keyframes p{50%{opacity:.25}}
+.over{position:absolute;inset:0;display:grid;place-items:center;text-align:center;background:linear-gradient(#0e1418cc,#0e1418ee);padding:16px}
+.over[hidden]{display:none}
+.over h3{margin:0 0 4px;font:600 22px Outfit,sans-serif}
+.over p{margin:0;color:var(--mute);font-size:14px}
+.spin{width:36px;height:36px;border-radius:50%;border:3px solid #ffffff33;border-top-color:#fff;margin:0 auto 12px;animation:r .8s linear infinite}
+@keyframes r{to{transform:rotate(1turn)}}
+.unmute{position:absolute;right:12px;bottom:56px;padding:10px 14px;border-radius:999px;border:0;background:#fff;color:#000;font:600 14px Inter,sans-serif;cursor:pointer;min-height:44px}
+.unmute[hidden]{display:none}
+.info{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.info h1{margin:0;font:700 26px/1.1 Outfit,sans-serif;letter-spacing:-.02em;text-wrap:balance}
+.host{display:flex;gap:10px;align-items:center}
+.ava{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font:700 16px Outfit,sans-serif;flex:none}
+.host small{display:block;color:var(--mute);font-size:13px}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;font-size:14px;margin:0}
+.kv dt{color:var(--mute)}
+.kv dd{margin:0;overflow-wrap:anywhere}
+.st-live{color:var(--live);font-weight:600}
+.st-off{color:var(--mute)}
+.btn{min-height:44px;border-radius:10px;border:1px solid var(--line);background:#0e1418;color:var(--ink);font:600 14px Inter,sans-serif;cursor:pointer;padding:0 14px}
+.btn:hover{border-color:var(--mute)}
+button:focus-visible,.card:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #fff;outline-offset:2px}
+h2{font:600 20px Outfit,sans-serif;margin:32px 0 12px;display:flex;align-items:baseline;gap:10px}
+h2 small{font:400 14px Inter,sans-serif;color:var(--mute)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px}
+.card{all:unset;cursor:pointer;display:block;background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.card.sel{border-color:var(--live)}
+.thumb{position:relative;aspect-ratio:16/9;display:grid;place-items:center}
+.thumb .ava{width:56px;height:56px;font-size:20px;box-shadow:0 0 0 4px #ffffff22}
+.thumb .badge{top:8px;left:8px;font-size:12px}
+.thumb .note{position:absolute;bottom:8px;left:8px;right:8px;font-size:12px;color:#fff;background:#0009;padding:4px 8px;border-radius:6px;text-align:center}
+.cbody{padding:10px 12px}
+.cbody strong{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cbody small{color:var(--mute);font-size:13px}
+details{margin-top:32px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+summary{cursor:pointer;font-weight:600}
+details ol{padding-left:20px;color:#cfd8de;font-size:14px}
+code{background:#0e1418;border:1px solid var(--line);padding:1px 6px;border-radius:5px;font-size:13px;overflow-wrap:anywhere}
+footer{color:var(--mute);font-size:13px;text-align:center;padding:24px 16px;border-top:1px solid var(--line)}
+/* host desk */
+dialog{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:16px;padding:0;width:min(760px,calc(100vw - 24px));max-height:calc(100svh - 24px)}
+dialog::backdrop{background:#000b}
+.dh{display:flex;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line)}
+.dh strong{font:700 18px Outfit,sans-serif}
+.x{margin-left:auto;width:44px;height:44px;border-radius:10px;border:0;background:transparent;color:var(--ink);font-size:20px;cursor:pointer}
+.db{padding:16px;display:grid;gap:14px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+label{display:grid;gap:6px;font-size:13px;color:var(--mute)}
+input,select{min-height:44px;border-radius:10px;border:1px solid var(--line);background:#0e1418;color:var(--ink);font:16px Inter,sans-serif;padding:0 12px;width:100%}
+.tabs{display:flex;gap:6px;background:#0e1418;padding:4px;border-radius:12px}
+.tabs button{flex:1;min-height:40px;border:0;border-radius:9px;background:transparent;color:var(--mute);font:600 14px Inter,sans-serif;cursor:pointer}
+.tabs button.on{background:var(--panel);color:var(--ink)}
+.pane[hidden]{display:none}
+.pane{display:grid;gap:12px}
+.pv{position:relative;aspect-ratio:16/9;background:#000;border-radius:12px;overflow:hidden}
+.pv video.mirror{transform:scaleX(-1)}
+.pv .empty{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute);font-size:14px;text-align:center;padding:16px}
+.timer{position:absolute;top:12px;right:12px;font:600 13px Inter,sans-serif;background:#0009;padding:4px 8px;border-radius:6px;font-variant-numeric:tabular-nums}
+.timer:empty{display:none}
+.src{display:flex;gap:8px;flex-wrap:wrap}
+.src button{flex:1;min-height:44px;border-radius:10px;border:1px solid var(--line);background:#0e1418;color:var(--ink);font:600 14px Inter,sans-serif;cursor:pointer}
+.src button.on{border-color:var(--ink)}
+.src button:disabled,.go:disabled{opacity:.5;cursor:not-allowed}
+.go{min-height:52px;border-radius:12px;border:0;background:var(--live);color:#fff;font:700 17px Outfit,sans-serif;cursor:pointer}
+.go.end{background:#3a4650}
+.msg{margin:0;font-size:14px;color:var(--mute)}
+.msg.err{color:#ff8a96}
+.msg.ok{color:#7ee2a8}
+.cp{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center}
+.cp code{display:block;padding:10px 12px;font-size:14px}
+.hint{font-size:13px;color:var(--mute);margin:0}
+@media(max-width:860px){.stage{grid-template-columns:minmax(0,1fr)}nav{display:none}}
+@media(max-width:600px){main{padding-top:0;padding-inline:0}.screen{border-radius:0;border-inline:0}.info{margin-inline:16px}h2,.grid,details{margin-inline:16px}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.info h1{font-size:22px}.row{grid-template-columns:minmax(0,1fr)}.logo{font-size:17px}}
+@media(prefers-reduced-motion:reduce){.badge b,.spin,.golive b{animation:none}}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo"><i></i>LIVE ROOMS</div>
+  <nav><span>首页</span><span class="on">直播间</span><span>游戏</span><span>优惠</span></nav>
+  <button class="golive" id="liveBtn"><b></b><span id="liveBtnTxt">开直播</span></button>
+</header>
+
+<main>
+  <section class="stage">
+    <div class="screen">
+      <video id="v" playsinline muted autoplay controls></video>
+      <div class="badge" id="badge"><b></b><span id="badgeTxt">LIVE</span></div>
+      <button class="unmute" id="unmute" hidden>🔊 点击开启声音</button>
+      <div class="over" id="over">
+        <div><div class="spin" id="spin"></div><h3 id="overT">连接中…</h3><p id="overP">正在载入直播流</p></div>
+      </div>
+    </div>
+    <aside class="info">
+      <h1 id="title">—</h1>
+      <div class="host"><div class="ava" id="ava">—</div><div><span id="hostName">—</span><small>主播</small></div></div>
+      <dl class="kv">
+        <dt>状态</dt><dd id="st">检测中</dd>
+        <dt>播放方式</dt><dd>HLS（稳定优先，延迟约 5–10 秒）</dd>
+        <dt>流地址</dt><dd><code id="url">—</code></dd>
+      </dl>
+      <button class="btn" id="reload">重新连接</button>
+    </aside>
+  </section>
+
+  <h2>直播间 <small id="count">检测中…</small></h2>
+  <div class="grid" id="grid"></div>
+
+  <details>
+    <summary>开播前准备：在电脑上运行 MediaMTX</summary>
+    <ol>
+      <li>GitHub 搜 <code>bluenviron/mediamtx</code> → Releases，下载你系统的版本，解压后运行 <code>mediamtx</code>。</li>
+      <li>保持它开着，点右上角「开直播」，服务器填 <code>localhost</code>，选摄像头或屏幕，点「开始直播」。</li>
+      <li>大约 5–10 秒后，你的直播间卡片会变成 LIVE，点进去就能看到观众画面。</li>
+      <li>放到 VPS 上时：服务器填 VPS 的 IP，开放端口 TCP 1935 / 8888 / 8889 和 UDP 8189，并在 <code>mediamtx.yml</code> 的 <code>webrtcAdditionalHosts</code> 填上公网 IP。</li>
+    </ol>
+  </details>
+</main>
+
+<footer>Demo 版 · Room 1–3 是公开测试流，Room 4–5 是你自己的直播间</footer>
+
+<dialog id="dlg">
+  <div class="dh"><strong>开直播</strong><button class="x" id="dClose" aria-label="关闭">✕</button></div>
+  <div class="db">
+    <div class="row">
+      <label>直播服务器（MediaMTX）<input id="hServer" placeholder="localhost / VPS IP / https://域名" autocomplete="off"></label>
+      <label>开播到哪个直播间<select id="hRoom"></select></label>
+    </div>
+    <div class="tabs" role="tablist">
+      <button class="on" data-t="web">网页直接开播</button>
+      <button data-t="obs">OBS / 手机 App</button>
+    </div>
+
+    <div class="pane" id="p-web">
+      <div class="pv">
+        <video id="pv" muted playsinline autoplay></video>
+        <div class="empty" id="pvEmpty">点击下方选择画面来源</div>
+        <div class="badge off" id="pvBadge"><b></b><span id="pvBadgeTxt">预览</span></div>
+        <span class="timer" id="timer"></span>
+      </div>
+      <div class="src">
+        <button data-s="camera" id="sCam">📷 摄像头</button>
+        <button data-s="screen" id="sScr">🖥 屏幕 / 游戏画面</button>
+        <button id="sFlip" hidden>🔄 前 / 后镜头</button>
+      </div>
+      <button class="go" id="goBtn">开始直播</button>
+      <p class="msg" id="msg">需要先运行 MediaMTX（见页面底部说明）。</p>
+    </div>
+
+    <div class="pane" id="p-obs" hidden>
+      <p class="hint">OBS → 设置 → 直播 → 服务选「自定义」，填下面两项：</p>
+      <label>服务器</label>
+      <div class="cp"><code id="obsUrl">—</code><button class="btn" data-copy="obsUrl">复制</button></div>
+      <label>串流密钥</label>
+      <div class="cp"><code id="obsKey">—</code><button class="btn" data-copy="obsKey">复制</button></div>
+      <p class="hint">建议设置：码率 2500–4000 Kbps（CBR），关键帧间隔 2 秒，1280×720 30fps。<br>手机开播：安装 Larix Broadcaster，新建连接，地址填 <code id="larix">—</code></p>
+    </div>
+  </div>
+</dialog>
+
+<script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js"></script>
+<script>
+{
+// ====== 直播间配置 ======
+// own:true 的房间 = 你自己的直播间，地址根据「直播服务器」自动生成
+const ROOMS = [
+  {id:'room1', name:'Room 1 · 24小时测试直播', host:'Akamai 测试流', color:'#ff3b4e',
+   url:'https://cph-p2p-msl.akamaized.net/hls/live/2000341/test/master.m3u8'},
+  {id:'room2', name:'Room 2 · Big Buck Bunny', host:'Mux 测试流', color:'#2b8cff',
+   url:'https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8'},
+  {id:'room3', name:'Room 3 · Tears of Steel', host:'Unified 测试流', color:'#2bd67b',
+   url:'https://demo.unified-streaming.com/k8s/features/stable/video/tears-of-steel/tears-of-steel.ism/.m3u8'},
+  {id:'room4', name:'Room 4 · 我的直播间', host:'主播 A', color:'#c38bff', own:true},
+  {id:'room5', name:'Room 5 · 我的直播间', host:'主播 B', color:'#ffb02e', own:true}
+];
+const CHECK_EVERY = 15000, RETRY_EVERY = 10000;
+
+const $ = id => document.getElementById(id);
+const v = $('v'), grid = $('grid');
+const status = {};
+let cur = null, hls = null, retryT = null;
+
+const load = (k,d) => { try{ return localStorage.getItem('live.'+k) || d }catch(_){ return d } };
+const save = (k,val) => { try{ localStorage.setItem('live.'+k, val) }catch(_){} };
+let server = load('server','localhost');
+const hostOf = () => (server.trim().replace(/^\w+:\/\//,'').replace(/\/.*$/,'').replace(/:\d+$/,'')) || 'localhost';
+// 服务器填 https://你的域名 时自动走 https（MediaMTX 需开启 hlsEncryption / webrtcEncryption）
+const base = port => `${/^https:/i.test(server.trim()) ? 'https' : 'http'}://${hostOf()}:${port}`;
+const hlsUrl = id => `${base(8888)}/${id}/index.m3u8`;
+const whipUrl = id => `${base(8889)}/${id}/whip`;
+const mixedBlocked = () => location.protocol === 'https:' && !/^https:/i.test(server.trim()) && !/^(localhost|127\.0\.0\.1)$/.test(hostOf());
+const urlOf = r => r.own ? hlsUrl(r.id) : r.url;
+
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const initials = n => n.replace(/^Room \d+ · /,'').slice(0,2).toUpperCase();
+
+function renderGrid(){
+  grid.innerHTML = ROOMS.map(r => {
+    const s = status[r.id];
+    const badge = s === undefined ? '<div class="badge off"><b></b>检测中</div>'
+      : s ? '<div class="badge"><b></b>LIVE</div>' : '<div class="badge off"><b></b>离线</div>';
+    return `<button class="card${cur && cur.id===r.id?' sel':''}" data-id="${esc(r.id)}">
+      <div class="thumb" style="background:linear-gradient(135deg,${r.color}55,#0e1418)">
+        ${badge}<div class="ava" style="background:${r.color}">${esc(initials(r.name))}</div>
+        ${s===false?'<div class="note">Host is Offline · 主播离线</div>':''}
+      </div>
+      <div class="cbody"><strong>${esc(r.name)}</strong><small>${esc(r.host)}</small></div>
+    </button>`;
+  }).join('');
+  const n = ROOMS.filter(r => status[r.id]).length;
+  $('count').textContent = `${n} 个正在直播 / 共 ${ROOMS.length} 个`;
+}
+
+function setOverlay(mode){
+  const o = $('over');
+  if(mode === 'play'){ o.hidden = true; return; }
+  o.hidden = false;
+  $('spin').style.display = mode === 'load' ? 'block' : 'none';
+  $('overT').textContent = mode === 'load' ? '连接中…' : '主播离线';
+  $('overP').textContent = mode === 'load' ? '正在载入直播流' : 'Host is Offline · 开播后会自动连接';
+}
+function setLive(on){
+  $('badge').className = 'badge' + (on ? '' : ' off');
+  $('badgeTxt').textContent = on ? 'LIVE' : 'OFFLINE';
+  $('st').innerHTML = on ? '<span class="st-live">● 直播中</span>' : '<span class="st-off">离线</span>';
+}
+function stop(){
+  clearTimeout(retryT);
+  if(hls){ hls.destroy(); hls = null; }
+  v.removeAttribute('src'); v.load();
+}
+function play(room){
+  stop();
+  cur = room;
+  const url = urlOf(room);
+  $('title').textContent = room.name;
+  $('hostName').textContent = room.host;
+  $('ava').textContent = initials(room.name);
+  $('ava').style.background = room.color;
+  $('url').textContent = url;
+  if(location.hash !== '#'+room.id) history.replaceState(null,'','#'+room.id);
+  setOverlay('load'); setLive(false); renderGrid();
+
+  const fail = () => {
+    status[room.id] = false; setOverlay('off'); setLive(false); renderGrid();
+    retryT = setTimeout(() => cur === room && play(room), RETRY_EVERY);
+  };
+  const ok = () => {
+    status[room.id] = true; setOverlay('play'); setLive(true); renderGrid();
+    v.play().catch(()=>{});
+    $('unmute').hidden = !v.muted;
+  };
+  if(window.Hls && Hls.isSupported()){
+    hls = new Hls({liveSyncDurationCount:3, maxBufferLength:20});
+    hls.on(Hls.Events.MANIFEST_PARSED, ok);
+    hls.on(Hls.Events.ERROR, (e, d) => {
+      if(!d.fatal) return;
+      if(d.type === Hls.ErrorTypes.MEDIA_ERROR){ hls.recoverMediaError(); return; }
+      fail();
+    });
+    hls.loadSource(url);
+    hls.attachMedia(v);
+  } else if(v.canPlayType('application/vnd.apple.mpegurl')){
+    v.src = url; v.onloadedmetadata = ok; v.onerror = fail;
+  } else { $('overT').textContent = '浏览器不支持'; setOverlay('off'); }
+}
+async function check(room){
+  const ctrl = new AbortController();
+  const t = setTimeout(() => ctrl.abort(), 6000);
+  try{ const r = await fetch(urlOf(room), {signal:ctrl.signal, cache:'no-store'}); status[room.id] = r.ok; }
+  catch(_){ status[room.id] = false; }
+  clearTimeout(t);
+}
+async function checkAll(){ await Promise.all(ROOMS.filter(r => r !== cur).map(check)); renderGrid(); }
+
+grid.addEventListener('click', e => {
+  const c = e.target.closest('.card'); if(!c) return;
+  const r = ROOMS.find(x => x.id === c.dataset.id);
+  if(r){ play(r); window.scrollTo({top:0, behavior:'smooth'}); }
+});
+$('reload').addEventListener('click', () => cur && play(cur));
+$('unmute').addEventListener('click', () => { v.muted = false; v.play().catch(()=>{}); $('unmute').hidden = true; });
+v.addEventListener('volumechange', () => { if(!v.muted) $('unmute').hidden = true; });
+window.addEventListener('hashchange', () => {
+  const r = ROOMS.find(x => '#'+x.id === location.hash);
+  if(r && r !== cur) play(r);
+});
+
+// ====== 主播端：开直播 ======
+const dlg = $('dlg'), pv = $('pv'), msg = $('msg'), goBtn = $('goBtn');
+let preview = null, srcKind = null, pub = null, tick = null;
+const own = ROOMS.filter(r => r.own);
+$('hRoom').innerHTML = own.map(r => `<option value="${esc(r.id)}">${esc(r.name)}</option>`).join('');
+$('hRoom').value = load('room', own[0].id);
+$('hServer').value = server;
+
+const say = (t, cls='') => { msg.textContent = t; msg.className = 'msg ' + cls; };
+const fmt = s => [Math.floor(s/3600), Math.floor(s/60)%60, s%60].map(n => String(n).padStart(2,'0')).join(':').replace(/^00:/,'');
+
+function fillObs(){
+  $('obsUrl').textContent = `rtmp://${hostOf()}/`;
+  $('obsKey').textContent = $('hRoom').value;
+  $('larix').textContent = `rtmp://${hostOf()}/${$('hRoom').value}`;
+}
+fillObs();
+
+$('hServer').addEventListener('change', e => {
+  server = e.target.value; save('server', server); fillObs();
+  own.forEach(r => delete status[r.id]); checkAll();
+  if(cur && cur.own) play(cur);
+});
+$('hRoom').addEventListener('change', e => { save('room', e.target.value); fillObs(); });
+
+document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('.tabs button').forEach(x => x.classList.toggle('on', x === b));
+  $('p-web').hidden = b.dataset.t !== 'web';
+  $('p-obs').hidden = b.dataset.t !== 'obs';
+}));
+document.querySelectorAll('[data-copy]').forEach(b => b.addEventListener('click', async () => {
+  try{ await navigator.clipboard.writeText($(b.dataset.copy).textContent); b.textContent = '已复制'; }
+  catch(_){ b.textContent = '请手动复制'; }
+  setTimeout(() => b.textContent = '复制', 1500);
+}));
+
+async function getSource(kind){
+  const md = navigator.mediaDevices;
+  if(!md) throw Object.assign(new Error('insecure'), {name:'InsecureContext'});
+  if(kind === 'screen'){
+    const scr = await md.getDisplayMedia({video:{frameRate:30}, audio:true});
+    let mic = null; try{ mic = await md.getUserMedia({audio:true}); }catch(_){}
+    const tracks = [...scr.getVideoTracks()];
+    const a = (mic && mic.getAudioTracks()[0]) || scr.getAudioTracks()[0];
+    if(a) tracks.push(a);
+    return new MediaStream(tracks);
+  }
+  return md.getUserMedia({video:camVideo(), audio:true});
+}
+let facing = 'user';
+const camVideo = () => ({facingMode:{ideal:facing}, width:{ideal:1280}, height:{ideal:720}, frameRate:{ideal:30}});
+async function flip(){
+  if(!preview || srcKind !== 'camera') return;
+  const btn = $('sFlip'); btn.disabled = true;
+  facing = facing === 'user' ? 'environment' : 'user';
+  const old = preview.getVideoTracks()[0];
+  try{
+    old.stop();                       // 很多手机不能同时开两个镜头，先关旧的
+    const nt = (await navigator.mediaDevices.getUserMedia({video:camVideo()})).getVideoTracks()[0];
+    if(pub){ const s = pub.pc.getSenders().find(x => x.track && x.track.kind === 'video'); if(s) await s.replaceTrack(nt); }
+    preview.removeTrack(old); preview.addTrack(nt);
+    pv.srcObject = preview; pv.classList.toggle('mirror', facing === 'user');
+  }catch(e){ say(permMsg(e), 'err'); }
+  btn.disabled = false;
+}
+$('sFlip').addEventListener('click', flip);
+function stopPreview(){ if(preview){ preview.getTracks().forEach(t => t.stop()); preview = null; } pv.srcObject = null; $('pvEmpty').hidden = false; }
+async function pick(kind){
+  if(pub) return;
+  try{
+    stopPreview();
+    preview = await getSource(kind);
+    srcKind = kind;
+    pv.srcObject = preview; pv.classList.toggle('mirror', kind === 'camera' && facing === 'user');
+    $('pvEmpty').hidden = true;
+    $('sFlip').hidden = kind !== 'camera';
+    document.querySelectorAll('.src [data-s]').forEach(b => b.classList.toggle('on', b.dataset.s === kind));
+    preview.getVideoTracks()[0].addEventListener('ended', () => { if(pub) endLive('画面共享已停止，直播结束'); else stopPreview(); });
+    say('画面已就绪，点「开始直播」。');
+  }catch(e){ say(permMsg(e), 'err'); }
+}
+function permMsg(e){
+  if(!window.isSecureContext) return '浏览器不允许在这个地址开摄像头：页面必须用 https:// 打开（直接打开本地文件或 content:// 不行）。';
+  if(e.name === 'NotAllowedError') return '权限被拒绝：点地址栏左边的 🔒 / ⓘ → 权限 → 允许「摄像头」和「麦克风」，再点一次。';
+  if(e.name === 'NotFoundError') return '找不到摄像头或麦克风。';
+  if(e.name === 'NotReadableError') return '摄像头被其他 App 占用，请先关掉其他 App。';
+  return '无法打开画面：' + (e.message || e.name);
+}
+if(!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) $('sScr').hidden = true;
+if(!window.isSecureContext) say('⚠️ 当前不是 https 地址，浏览器不会弹出摄像头权限。请把页面放到 https 网址再打开。', 'err');
+document.querySelectorAll('.src [data-s]').forEach(b => b.addEventListener('click', () => pick(b.dataset.s)));
+
+function preferH264(tr){
+  try{
+    const caps = RTCRtpReceiver.getCapabilities ? RTCRtpReceiver.getCapabilities('video') : RTCRtpSender.getCapabilities('video');
+    const h = caps.codecs.filter(c => /h264/i.test(c.mimeType));
+    const extra = caps.codecs.filter(c => /rtx|red|ulpfec|flexfec/i.test(c.mimeType));
+    if(h.length) tr.setCodecPreferences([...h, ...extra]);
+  }catch(_){}
+}
+const iceDone = pc => new Promise(res => {
+  if(pc.iceGatheringState === 'complete') return res();
+  const t = setTimeout(res, 2500);
+  pc.addEventListener('icegatheringstatechange', () => { if(pc.iceGatheringState === 'complete'){ clearTimeout(t); res(); } });
+});
+
+function liveUI(on){
+  goBtn.textContent = on ? '结束直播' : '开始直播';
+  goBtn.classList.toggle('end', on);
+  $('pvBadge').className = 'badge' + (on ? '' : ' off');
+  $('pvBadgeTxt').textContent = on ? 'LIVE' : '预览';
+  $('liveBtn').classList.toggle('on', on);
+  ['hServer','hRoom','sCam','sScr'].forEach(id => $(id).disabled = on);
+  clearInterval(tick);
+  if(on){
+    const draw = () => { const s = fmt(Math.floor((Date.now() - pub.t0)/1000)); $('timer').textContent = s; $('liveBtnTxt').textContent = '直播中 ' + s; };
+    draw(); tick = setInterval(draw, 1000);
+  } else { $('timer').textContent = ''; $('liveBtnTxt').textContent = '开直播'; }
+}
+
+async function goLive(){
+  if(!preview) await pick('camera');
+  if(!preview) return;
+  const room = ROOMS.find(r => r.id === $('hRoom').value);
+  const url = whipUrl(room.id);
+  if(mixedBlocked()){ say('https 网页不能连 http 服务器：服务器请填 https://你的域名（或在电脑上用 localhost 测试）。', 'err'); return; }
+  goBtn.disabled = true; say('正在连接直播服务器…');
+  const pc = new RTCPeerConnection();
+  try{
+    preview.getTracks().forEach(t => {
+      const tr = pc.addTransceiver(t, {direction:'sendonly', streams:[preview]});
+      if(t.kind === 'video') preferH264(tr);
+    });
+    await pc.setLocalDescription(await pc.createOffer());
+    await iceDone(pc);
+    const res = await fetch(url, {method:'POST', headers:{'Content-Type':'application/sdp'}, body:pc.localDescription.sdp});
+    if(res.status !== 201) throw new Error('服务器返回 ' + res.status + (res.status === 400 ? '（这个直播间可能已经有人在播）' : ''));
+    const loc = res.headers.get('Location');
+    await pc.setRemoteDescription({type:'answer', sdp: await res.text()});
+    pub = {pc, room, loc: loc ? new URL(loc, url).href : null, t0: Date.now()};
+    pc.addEventListener('connectionstatechange', () => {
+      if(pub && pub.pc === pc && pc.connectionState === 'failed') endLive('连接中断，直播已结束。请检查网络或防火墙（UDP 8189）。', 'err');
+    });
+    liveUI(true);
+    say(`直播中 → ${room.name}。观众约 5–10 秒后能看到画面。`, 'ok');
+    setTimeout(() => { delete status[room.id]; check(room).then(renderGrid); if(cur === room) play(room); }, 6000);
+  }catch(e){
+    pc.close();
+    say('开播失败：' + (e.message === 'Failed to fetch' ? `连不上 ${hostOf()}:8889，请确认 MediaMTX 已运行` : e.message), 'err');
+  }
+  goBtn.disabled = false;
+}
+function endLive(text='直播已结束。', cls=''){
+  if(!pub) return;
+  const p = pub; pub = null;
+  if(p.loc) fetch(p.loc, {method:'DELETE'}).catch(()=>{});
+  p.pc.close();
+  liveUI(false); say(text, cls);
+  setTimeout(() => { delete status[p.room.id]; check(p.room).then(renderGrid); }, 3000);
+}
+goBtn.addEventListener('click', () => pub ? endLive() : goLive());
+
+$('liveBtn').addEventListener('click', () => { dlg.showModal(); fillObs(); });
+$('dClose').addEventListener('click', () => { dlg.close(); });
+dlg.addEventListener('close', () => { if(!pub) stopPreview(); });
+window.addEventListener('beforeunload', () => { if(pub && pub.loc) fetch(pub.loc, {method:'DELETE', keepalive:true}); });
+
+renderGrid();
+play(ROOMS.find(x => '#'+x.id === location.hash) || ROOMS[0]);
+checkAll();
+setInterval(checkAll, CHECK_EVERY);
+}
+</script>
+</body>
+</html>
