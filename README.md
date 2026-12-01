@@ -21,3 +21,7 @@
 ## /marble/ — 弹珠冲线 Marble Rush Demo
 
 `marble/index.html` 是单文件的 3D 弹珠赛道演示：5 颗弹珠真实物理竞速，名次决定奖励，冠军再抽奖池。余额为模拟金，结算在浏览器本地；奖励表和回报率可在页面右上角“运营设置”里调整。
+
+## /live/ — 直播间 Live Rooms Demo
+
+`live/index.html` 是单文件的直播网站演示：观众端 HLS 播放（hls.js），直播间在线 / 离线自动检测；主播端点「开直播」可用摄像头（手机可切前后镜头）或屏幕，通过 WebRTC（WHIP）推流到 MediaMTX，也支持 OBS / 手机 App 的 RTMP 推流。Room 1–3 为公开测试流，Room 4–5 需要自己的 MediaMTX 服务器。
